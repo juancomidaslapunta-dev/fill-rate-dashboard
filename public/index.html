@@ -4764,7 +4764,7 @@ const GR_ABREV = {
 function abrevLocal(nombre) { return GR_ABREV[nombre] || nombre; }
 
 // Orden fijo de locales para la tabla de Empanadas (GRANULAR.sucursal guarda el nombre, no el código)
-const GR_LOCALES_ORDEN = [314, 316, 426, 483, 302, 300, 526, 299, 303].map(cod => NOMBRES_OFICIALES[cod]);
+const GR_LOCALES_ORDEN = [303, 299, 314, 316, 426, 483, 302, 300, 526].map(cod => NOMBRES_OFICIALES[cod]);
 
 // Clasificación de cada SKU (fresco o congelado) para el resumen GRANDES / P.E BLANCAS / P.E NEGRAS
 const GR_CATEGORIA = {};
@@ -4925,12 +4925,12 @@ const SKU_QUESO = '2101014';
 const QUESO_LOCALES = [
   { key:'DEHESA',         label:'DEHESA'        },
   { key:'MANQUEHUE',      label:'MANQUEHUE'     },
-  { key:'VITACURA',       label:'VITACURA'      },
-  { key:'QUINCHAMALI',    label:'QUINCHA'       },
   { key:'BULNES CORREA',  label:'BULNES'        },
-  { key:'PADRE HURTADO',  label:'PADRE HURTADO' },
   { key:'RENATO SANCHEZ', label:'RENATO'        },
+  { key:'PADRE HURTADO',  label:'PADRE HURTADO' },
   { key:'CHICUREO',       label:'CHICUREO'      },
+  { key:'QUINCHAMALI',    label:'QUINCHA'       },
+  { key:'VITACURA',       label:'VITACURA'      },
   { key:'LAS LILAS',      label:'LAS LILAS'     },
 ];
 const DIAS_ES = ['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
@@ -5075,14 +5075,14 @@ if(_qfReset) _qfReset.addEventListener('click', () => { qfTocado = false; qfLoca
 // Cada tabla tiene su propio filtro de varias fechas de entrega; las cantidades de las fechas elegidas se suman.
 // ============================================================
 const SOL_LOCALES = [
+  { key:'DEHESA',         label:'DEHESA'      },
+  { key:'MANQUEHUE',      label:'MANQ'        },
   { key:'BULNES CORREA',  label:'BULNES C'    },
   { key:'RENATO SANCHEZ', label:'RENATO S'    },
   { key:'PADRE HURTADO',  label:'PADRE H'     },
   { key:'CHICUREO',       label:'CHICUREO'    },
   { key:'QUINCHAMALI',    label:'QUINCHAMALI' },
   { key:'VITACURA',       label:'VITACURA'    },
-  { key:'DEHESA',         label:'DEHESA'      },
-  { key:'MANQUEHUE',      label:'MANQ'        },
   { key:'LAS LILAS',      label:'LAS LILAS'   },
 ];
 
