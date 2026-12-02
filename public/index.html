@@ -589,7 +589,7 @@ body.rol-editor #btnGuardarDatos{display:none!important;}
       </div>
       <div class="fgroup">
         <label>Buscar SKU / Descripción</label>
-        <input type="text" id="stBuscar" class="search-input" placeholder="Ej: 4104001, alcachofa...">
+        <input type="text" id="stBuscar" class="search-input" placeholder="Ej: 4104001, 4121004" title="Puedes buscar varios códigos o productos separados por coma o punto y coma">
       </div>
       <button class="btn-reset" id="stBtnReset">✕ Limpiar filtros</button>
       <div style="margin-left:auto; display:flex; gap:.6rem;">
@@ -1058,7 +1058,7 @@ body.rol-editor #btnGuardarDatos{display:none!important;}
       </div>
       <div class="fgroup">
         <label for="anBuscar">Buscar SKU / Descripción</label>
-        <input type="text" id="anBuscar" class="search-input" placeholder="Ej: empanada, 2101010…">
+        <input type="text" id="anBuscar" class="search-input" placeholder="Ej: 2101005, 2101021, 2110027" title="Puedes buscar varios códigos o productos separados por coma o punto y coma">
       </div>
       <button class="btn-reset" id="anBtnReset">✕ Limpiar filtros</button>
     </div>
@@ -1645,7 +1645,7 @@ body.rol-editor #btnGuardarDatos{display:none!important;}
       </div>
       <div class="fgroup">
         <label for="gdBuscar">Buscar Guía / Comanda / SKU</label>
-        <input type="text" id="gdBuscar" class="search-input" placeholder="Ej: G0520500062506, empanada…">
+        <input type="text" id="gdBuscar" class="search-input" placeholder="Ej: G0520500062506, 2101005" title="Puedes buscar varios códigos o productos separados por coma o punto y coma">
       </div>
       <button class="btn-reset" id="gdBtnReset">✕ Limpiar filtros</button>
     </div>
@@ -3490,13 +3490,13 @@ function getAnalisisAgregado(){
   }
 
   // Búsqueda texto
-  if(anBuscar){
-    const q = normalizarTexto(anBuscar.trim());
-    rows = rows.filter(r =>
-      normalizarTexto(r.sku).includes(q) ||
-      normalizarTexto(r.descripcion).includes(q) ||
-      normalizarTexto(r.sucursal).includes(q)
-    );
+  // Admite varios códigos o productos a la vez (ver terminosBusquedaDetalle)
+  const terminosAn = terminosBusquedaDetalle(anBuscar);
+  if(terminosAn.length){
+    rows = rows.filter(r => {
+      const campos = [r.sku, r.descripcion, r.sucursal].map(v => normalizarTexto(v));
+      return terminosAn.some(q => campos.some(c => c.includes(q)));
+    });
   }
 
   // Ordenamiento
@@ -3824,9 +3824,10 @@ function aplicarFiltroColumna(columna){
   
   // Agregar filtro al buscador de Análisis
   const buscador = document.getElementById('anBuscar');
-  if(buscador) buscador.value = valores.join(' | ');
+  const textoFiltro = valores.join(' | ') + (valores.length === 1 && valores[0].includes(',') ? ' |' : '');
+  if(buscador) buscador.value = textoFiltro;
   
-  anBuscar = valores.join(' | ');
+  anBuscar = textoFiltro;
   cerrarFiltroColumna();
   renderAnalisis();
 }
@@ -3923,13 +3924,10 @@ function getGuiasFiltradas(){
     if(gdLocal && g.sucursal !== gdLocal) return false;
     if(gdFechaDesde && g.fecha < gdFechaDesde) return false;
     if(gdFechaHasta && g.fecha > gdFechaHasta) return false;
-    if(gdBuscar){
-      const q = normalizarTexto(gdBuscar.trim());
-      const matchGuia = normalizarTexto(g.numero_guia).includes(q);
-      const matchComanda = normalizarTexto(g.numero_comanda).includes(q);
-      const matchSucursal = normalizarTexto(g.sucursal).includes(q);
-      const matchSku = g.lineas.some(l => normalizarTexto(l.sku).includes(q) || normalizarTexto(l.descripcion).includes(q));
-      if(!matchGuia && !matchComanda && !matchSucursal && !matchSku) return false;
+    const terminosGd = terminosBusquedaDetalle(gdBuscar);
+    if(terminosGd.length){
+      const campos = [g.numero_guia, g.numero_comanda, g.sucursal, ...g.lineas.flatMap(l => [l.sku, l.descripcion])].map(v => normalizarTexto(v));
+      if(!terminosGd.some(q => campos.some(c => c.includes(q)))) return false;
     }
     return true;
   });
@@ -4223,12 +4221,12 @@ function getStockFiltrado() {
 
   // Filtrar por local y búsqueda
   if(stLocal.length > 0) rows = rows.filter(r => stLocal.includes(r.sucursal));
-  if(stBuscarVal) {
-    const q = normalizarTexto(stBuscarVal);
-    rows = rows.filter(r =>
-      normalizarTexto(r.sku).includes(q) ||
-      normalizarTexto(r.descripcion || '').includes(q)
-    );
+  const terminosSt = terminosBusquedaDetalle(stBuscarVal);
+  if(terminosSt.length) {
+    rows = rows.filter(r => {
+      const sku = normalizarTexto(r.sku), desc = normalizarTexto(r.descripcion || '');
+      return terminosSt.some(q => sku.includes(q) || desc.includes(q));
+    });
   }
   // Sort
   rows.sort((a, b) => {
@@ -4446,14 +4444,18 @@ var dtBuscarVal  = '';
 var dtFechaDesde = _dtDesde;
 var dtFechaHasta = _dtHasta;
 
-// Varios códigos o productos a la vez: se separan con coma o punto y coma.
-// También con espacios, pero solo si todo son números (así "empanada queso" sigue siendo una sola búsqueda).
-// "/" no separa porque aparece en las descripciones (ej. "P/E").
+// Varios códigos o productos a la vez (todos los buscadores): se separan con coma o punto y coma.
+// También con espacios, pero solo si todos son códigos (2101005, G0520500062506); así "empanada queso" sigue siendo una sola búsqueda.
+// "/" no separa porque aparece en las descripciones (ej. "P/E"). Con "|" (filtro de columna) solo separa "|".
 function terminosBusquedaDetalle(texto) {
   const limpio = String(texto || '').trim();
-  const soloCodigos = /^[\d\s,;]+$/.test(limpio);
-  return limpio.split(soloCodigos ? /[\s,;]+/ : /[,;]+/)
-    .map(t => normalizarTexto(t.trim())).filter(Boolean);
+  let partes;
+  if(limpio.includes('|')) partes = limpio.split('|');
+  else {
+    const tokens = limpio.split(/[\s,;]+/).filter(Boolean);
+    partes = tokens.every(t => /^[a-z]?\d+$/i.test(t)) ? tokens : limpio.split(/[,;]+/);
+  }
+  return partes.map(t => normalizarTexto(t.trim())).filter(Boolean);
 }
 
 function getDtGranular() {
